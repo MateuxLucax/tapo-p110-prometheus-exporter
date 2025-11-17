@@ -1,0 +1,18 @@
+services:
+  tapo-exporter:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tapo-exporter
+    restart: unless-stopped
+    environment:
+      - TAPO_USERNAME=${TAPO_USERNAME}
+      - TAPO_PASSWORD=${TAPO_PASSWORD}
+      - TAPO_DEVICES=${TAPO_DEVICES}
+    ports:
+      - "9100:9100"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.1'
+          memory: 16M
