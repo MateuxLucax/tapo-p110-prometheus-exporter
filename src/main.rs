@@ -5,7 +5,6 @@ use tokio::net::TcpListener;
 #[derive(Clone)]
 struct DeviceConfig {
     ip: String,
-    name: String,
     username: String,
     password: String,
 }
@@ -28,21 +27,21 @@ async fn handle_connection(
             Ok(metrics) => {
                 power_metrics.push(format!(
                     "tapo_power_watts{{device_name=\"{}\",ip_address=\"{}\"}} {}",
-                    device.name, device.ip, metrics.power
+                    metrics.nickname, device.ip, metrics.power
                 ));
                 device_on_metrics.push(format!(
                     "tapo_device_on{{device_name=\"{}\",ip_address=\"{}\"}} {}",
-                    device.name, device.ip, if metrics.device_on { 1 } else { 0 }
+                    metrics.nickname, device.ip, if metrics.device_on { 1 } else { 0 }
                 ));
                 energy_metrics.push(format!(
                     "tapo_today_energy_wh{{device_name=\"{}\",ip_address=\"{}\"}} {}",
-                    device.name, device.ip, metrics.today_energy
+                    metrics.nickname, device.ip, metrics.today_energy
                 ));
             }
             Err(e) => {
                 eprintln!(
-                    "Failed to fetch metrics for {} at {}: {:?}",
-                    device.name, device.ip, e
+                    "Failed to fetch metrics for {}: {:?}",
+                    device.ip, e
                 );
             }
         }
@@ -82,9 +81,10 @@ async fn handle_connection(
 }
 
 struct DeviceMetrics {
-    power: f64,
+    nickname: String,
+    power: u64,
     device_on: bool,
-    today_energy: f64,
+    today_energy: u64
 }
 
 async fn fetch_device_metrics(
@@ -99,9 +99,10 @@ async fn fetch_device_metrics(
     let energy_usage = client.get_energy_usage().await?;
 
     Ok(DeviceMetrics {
-        power: current_power.current_power as f64,
+        nickname: device_info.nickname,
+        power: current_power.current_power,
         device_on: device_info.device_on,
-        today_energy: energy_usage.today_energy as f64,
+        today_energy: energy_usage.today_energy,
     })
 }
 
@@ -113,13 +114,9 @@ fn parse_devices_config(
     devices_str
         .split(',')
         .map(|entry| {
-            let parts: Vec<&str> = entry.trim().split(':').collect();
-            if parts.len() != 2 {
-                return Err(format!("Invalid device format: {}. Expected IP:NAME", entry));
-            }
+            let ip = entry.trim().to_string();
             Ok(DeviceConfig {
-                ip: parts[0].to_string(),
-                name: parts[1].to_string(),
+                ip: ip,
                 username: username.to_string(),
                 password: password.to_string(),
             })

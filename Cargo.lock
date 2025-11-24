@@ -1294,9 +1294,9 @@ dependencies = [
 
 [[package]]
 name = "tapo"
-version = "0.8.7"
+version = "0.8.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b3942b3ac3ba3dbe0b855c907d54adaf0d87a68a478ddcc7ea9a655bf4d9343b"
+checksum = "56a211cc86576d5971a91a286a5652cadca7cb2ed4f4db4776124eb57cf4f2ea"
 dependencies = [
  "aes",
  "anyhow",
@@ -1324,7 +1324,7 @@ dependencies = [
 
 [[package]]
 name = "tapo-p110-prometheus-exporter"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "tapo",
  "tokio",
