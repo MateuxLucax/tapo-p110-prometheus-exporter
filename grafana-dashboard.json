@@ -26,6 +26,7 @@
         "type": "prometheus",
         "uid": "ef2yck5xpagowc"
       },
+      "description": "Current status of the device",
       "fieldConfig": {
         "defaults": {
           "mappings": [],
@@ -33,22 +34,26 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "red",
                 "value": 0
+              },
+              {
+                "color": "green",
+                "value": 1
               }
             ]
           },
-          "unit": "watth"
+          "unit": "bool_on_off"
         },
         "overrides": []
       },
       "gridPos": {
-        "h": 3,
-        "w": 24,
+        "h": 6,
+        "w": 19,
         "x": 0,
         "y": 0
       },
-      "id": 2,
+      "id": 5,
       "options": {
         "colorMode": "background",
         "graphMode": "none",
@@ -57,7 +62,7 @@
         "percentChangeColorMode": "standard",
         "reduceOptions": {
           "calcs": [
-            "lastNotNull"
+            "last"
           ],
           "fields": "",
           "values": false
@@ -69,14 +74,86 @@
       "pluginVersion": "12.3.0",
       "targets": [
         {
-          "editorMode": "builder",
-          "expr": "max by(device_name) (tapo_today_energy_wh{device_name=~\"$devices\"})",
-          "legendFormat": "{{device_name}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ef2yck5xpagowc"
+          },
+          "editorMode": "code",
+          "expr": "avg_over_time(tapo_power_watts{device_name=~\"$devices\"}[1m]) > bool 1",
+          "interval": "",
+          "legendFormat": "Device: {{device_name}}",
           "range": true,
           "refId": "A"
         }
       ],
-      "title": "Today power consumption",
+      "title": "Device status",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ef2yck5xpagowc"
+      },
+      "description": "An estimated electricity cost",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "currencyBRL"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 5,
+        "x": 19,
+        "y": 0
+      },
+      "id": 6,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": true,
+        "textMode": "value",
+        "wideLayout": true
+      },
+      "pluginVersion": "12.3.0",
+      "targets": [
+        {
+          "editorMode": "code",
+          "expr": "sum(\r\n  avg_over_time(tapo_power_watts{device_name=~\"$devices\"}[1h])\r\n) / 1000 * $electricity_cost",
+          "interval": "1h",
+          "legendFormat": "__auto",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Electricity cost",
       "type": "stat"
     },
     {
@@ -96,7 +173,214 @@
             "axisColorMode": "text",
             "axisLabel": "",
             "axisPlacement": "auto",
-            "axisSoftMin": 0,
+            "axisSoftMin": 1,
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "smooth",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "fieldMinMax": true,
+          "mappings": [],
+          "min": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              }
+            ]
+          },
+          "unit": "watt"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 6
+      },
+      "id": 1,
+      "options": {
+        "legend": {
+          "calcs": [
+            "max",
+            "median"
+          ],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.3.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ef2yck5xpagowc"
+          },
+          "editorMode": "code",
+          "expr": "tapo_power_watts{device_name=~\"$devices\"} > 1",
+          "interval": "",
+          "legendFormat": "Device: {{device_name}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Power usage",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ef2yck5xpagowc"
+      },
+      "description": "Power usage in Watts",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "axisSoftMin": 1,
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "smooth",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "fieldMinMax": true,
+          "mappings": [],
+          "min": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              }
+            ]
+          },
+          "unit": "watth"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 15
+      },
+      "id": 3,
+      "options": {
+        "legend": {
+          "calcs": [
+            "sum"
+          ],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.3.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ef2yck5xpagowc"
+          },
+          "editorMode": "code",
+          "exemplar": false,
+          "expr": "avg by (device_name) (\r\n  avg_over_time(tapo_power_watts{device_name=~\"$devices\"}[1h]) > 1\r\n)",
+          "format": "time_series",
+          "instant": false,
+          "interval": "1h",
+          "legendFormat": "Device: {{device_name}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Power usage",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ef2yck5xpagowc"
+      },
+      "description": "How much each kWh would likely cost. This is an aproximation.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
             "barAlignment": 0,
             "barWidthFactor": 0.6,
             "drawStyle": "line",
@@ -132,31 +416,28 @@
               {
                 "color": "green",
                 "value": 0
-              },
-              {
-                "color": "red",
-                "value": 80
               }
             ]
           },
-          "unit": "watt"
+          "unit": "currencyBRL"
         },
         "overrides": []
       },
       "gridPos": {
-        "h": 9,
+        "h": 7,
         "w": 24,
         "x": 0,
-        "y": 3
+        "y": 23
       },
-      "id": 1,
+      "id": 4,
+      "interval": "1h",
       "options": {
         "legend": {
           "calcs": [
-            "median"
+            "sum"
           ],
           "displayMode": "list",
-          "placement": "right",
+          "placement": "bottom",
           "showLegend": true
         },
         "tooltip": {
@@ -168,23 +449,19 @@
       "pluginVersion": "12.3.0",
       "targets": [
         {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "ef2yck5xpagowc"
-          },
-          "editorMode": "builder",
-          "expr": "tapo_power_watts{device_name=~\"$devices\"}",
+          "editorMode": "code",
+          "expr": "avg by (device_name) (\r\n  avg_over_time(tapo_power_watts{device_name=~\"$devices\"}[1h]) > 1\r\n)\r\n/ 1000\r\n* ($electricity_cost)\r\n",
           "interval": "",
-          "legendFormat": "Device: {{device_name}}",
+          "legendFormat": "__auto",
           "range": true,
           "refId": "A"
         }
       ],
-      "title": "Power usage",
+      "title": "Electricity cost",
       "type": "timeseries"
     }
   ],
-  "preload": false,
+  "preload": true,
   "refresh": "30s",
   "schemaVersion": 42,
   "tags": [],
@@ -192,8 +469,16 @@
     "list": [
       {
         "current": {
-          "text": [],
-          "value": []
+          "text": [
+            "Monitor",
+            "Servidor",
+            "Trabalho"
+          ],
+          "value": [
+            "Monitor",
+            "Servidor",
+            "Trabalho"
+          ]
         },
         "definition": "label_values(tapo_power_watts,device_name)",
         "description": "Select which devices to filter",
@@ -210,16 +495,38 @@
         "regex": "",
         "sort": 1,
         "type": "query"
+      },
+      {
+        "current": {
+          "text": "0.79",
+          "value": "0.79"
+        },
+        "description": "How much an kWh costs in your region",
+        "label": "Electricity cost",
+        "name": "electricity_cost",
+        "options": [
+          {
+            "selected": true,
+            "text": "0.79",
+            "value": "0.79"
+          }
+        ],
+        "query": "0.79",
+        "type": "textbox"
       }
     ]
   },
   "time": {
-    "from": "now-15m",
+    "from": "now/d",
     "to": "now"
   },
-  "timepicker": {},
+  "timepicker": {
+    "refresh_intervals": [
+      "15s"
+    ]
+  },
   "timezone": "browser",
   "title": "Tapo P110 Exporter",
   "uid": "ad67kpz",
-  "version": 17
+  "version": 30
 }
