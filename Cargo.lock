@@ -1324,7 +1324,7 @@ dependencies = [
 
 [[package]]
 name = "tapo-p110-prometheus-exporter"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "tapo",
  "tokio",

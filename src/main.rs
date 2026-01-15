@@ -1,6 +1,8 @@
 use tapo::ApiClient;
+use std::sync::Arc;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
+use tokio::sync::Semaphore;
 
 #[derive(Clone)]
 struct DeviceConfig {
@@ -22,9 +24,25 @@ async fn handle_connection(
     let mut device_on_metrics = Vec::new();
     let mut energy_metrics = Vec::new();
 
+    let semaphore = Arc::new(Semaphore::new(10));
+    let mut handles = Vec::new();
+
     for device in devices {
-        match fetch_device_metrics(&device).await {
-            Ok(metrics) => {
+        let sem = semaphore.clone();
+        let dev = device.clone();
+
+        let handle = tokio::spawn(async move {
+            let _permit = sem.acquire_owned().await.expect("semaphore acquire");
+            let res = fetch_device_metrics(&dev).await;
+            (dev, res)
+        });
+
+        handles.push(handle);
+    }
+
+    for handle in handles {
+        match handle.await {
+            Ok((device, Ok(metrics))) => {
                 power_metrics.push(format!(
                     "tapo_power_watts{{device_name=\"{}\",ip_address=\"{}\"}} {}",
                     metrics.nickname, device.ip, metrics.power
@@ -38,11 +56,11 @@ async fn handle_connection(
                     metrics.nickname, device.ip, metrics.today_energy
                 ));
             }
-            Err(e) => {
-                eprintln!(
-                    "Failed to fetch metrics for {}: {:?}",
-                    device.ip, e
-                );
+            Ok((device, Err(e))) => {
+                eprintln!("Failed to fetch metrics for {}: {:?}", device.ip, e);
+            }
+            Err(join_err) => {
+                eprintln!("Task join error: {:?}", join_err);
             }
         }
     }
